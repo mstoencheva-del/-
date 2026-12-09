@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Профил на ученик или учител в домейна @pghtt.net с обобщени данни за влизанията и резултатите.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID на потребителя",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Училищен имейл адрес в @pghtt.net",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@pghtt\\.net$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Име и фамилия на ученика",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "className": {
+          "type": "string",
+          "description": "Клас/паралелка (напр. 8А, 9Б)",
+          "maxLength": 20
+        },
+        "studentNumber": {
+          "type": "integer",
+          "description": "Номер в клас (0 ако не е зададен, 1-50)"
+        },
+        "loginCount": {
+          "type": "integer",
+          "description": "Общ брой влизания в системата"
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Общ брой започнати лабораторни упражнения"
+        },
+        "completedSessions": {
+          "type": "integer",
+          "description": "Брой напълно завършени лабораторни упражнения"
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Най-висок постигнат резултат (0-500)"
+        },
+        "lastScore": {
+          "type": "integer",
+          "description": "Последен резултат (0-500)"
+        },
+        "totalActiveSeconds": {
+          "type": "integer",
+          "description": "Общо време в упражнения (секунди)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Дата и час на първо влизане"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Дата и час на последно влизане"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Дата и час на последна промяна"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "className",
+        "studentNumber",
+        "loginCount",
+        "totalSessions",
+        "completedSessions",
+        "bestScore",
+        "lastScore",
+        "totalActiveSeconds",
+        "createdAt",
+        "lastLoginAt",
+        "updatedAt"
+      ]
+    },
+    "LoginLog": {
+      "title": "LoginLog",
+      "description": "Хронологичен запис на влизанията и ключовите събития на учениците в часа.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@pghtt\\.net$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "className": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["login", "session_start", "session_complete"]
+        },
+        "caseId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["", "practice", "exam"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "studentEmail",
+        "studentName",
+        "className",
+        "eventType",
+        "caseId",
+        "mode",
+        "score",
+        "createdAt"
+      ]
+    },
+    "StationSnapshot": {
+      "title": "StationSnapshot",
+      "description": "Резултат от отделна диагностична станция (1-5).",
+      "type": "object",
+      "properties": {
+        "completed": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "recordedValue": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["completed", "score", "summary", "recordedValue"]
+    },
+    "LabSession": {
+      "title": "LabSession",
+      "description": "Отделна работна сесия (лабораторно упражнение) на ученик с напредъка по всички 5 станции.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@pghtt\\.net$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "className": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "studentNumber": {
+          "type": "integer"
+        },
+        "caseId": {
+          "type": "string",
+          "enum": ["athlete", "hypertension", "anemia"]
+        },
+        "caseCode": {
+          "type": "string",
+          "enum": ["П-104", "П-218", "П-309"]
+        },
+        "caseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["practice", "exam"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed", "timed_out", "abandoned"]
+        },
+        "activeStation": {
+          "type": "integer"
+        },
+        "completedCount": {
+          "type": "integer"
+        },
+        "totalScore": {
+          "type": "integer"
+        },
+        "gradeLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "gradeNumeric": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "elapsedSeconds": {
+          "type": "integer"
+        },
+        "station1": {
+          "$ref": "#/entities/StationSnapshot"
+        },
+        "station2": {
+          "$ref": "#/entities/StationSnapshot"
+        },
+        "station3": {
+          "$ref": "#/entities/StationSnapshot"
+        },
+        "station4": {
+          "$ref": "#/entities/StationSnapshot"
+        },
+        "station5": {
+          "$ref": "#/entities/StationSnapshot"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "studentEmail",
+        "studentName",
+        "className",
+        "studentNumber",
+        "caseId",
+        "caseCode",
+        "caseName",
+        "mode",
+        "status",
+        "activeStation",
+        "completedCount",
+        "totalScore",
+        "gradeLabel",
+        "gradeNumeric",
+        "elapsedSeconds",
+        "station1",
+        "station2",
+        "station3",
+        "station4",
+        "station5",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherAdmin": {
+      "title": "TeacherAdmin",
+      "description": "Оторизиран учител с достъп до дневника на класа.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@pghtt\\.net$"
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Профили и обобщена статистика на учениците (@pghtt.net)"
+    },
+    "/loginLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LoginLog" },
+      "description": "Хронологичен дневник на влизанията и приключените упражнения"
+    },
+    "/labSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LabSession" },
+      "description": "Индивидуални лабораторни сесии с резултати по станции 1-5"
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/TeacherAdmin" },
+      "description": "Регистър на учители с права за преглед на отчетите"
+    }
+  }
+}

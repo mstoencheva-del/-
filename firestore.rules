@@ -1,0 +1,383 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedPghtt() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^@\\s]+@pghtt\\.net$');
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedTeacher() {
+      return isVerifiedPghtt()
+        && request.auth.token.email == 'm.stoencheva@pghtt.net';
+    }
+
+    function isTeacher() {
+      return isBootstrappedTeacher()
+        || (isVerifiedPghtt() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(uid) {
+      return isVerifiedPghtt() && request.auth.uid == uid;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'className', 'studentNumber',
+          'loginCount', 'totalSessions', 'completedSessions',
+          'bestScore', 'lastScore', 'totalActiveSeconds',
+          'createdAt', 'lastLoginAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'className', 'studentNumber',
+          'loginCount', 'totalSessions', 'completedSessions',
+          'bestScore', 'lastScore', 'totalActiveSeconds',
+          'createdAt', 'lastLoginAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^@\\s]+@pghtt\\.net$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.className is string
+        && data.className.size() <= 20
+        && data.studentNumber is int
+        && data.studentNumber >= 0
+        && data.studentNumber <= 50
+        && data.loginCount is int
+        && data.loginCount >= 1
+        && data.loginCount <= 100000
+        && data.totalSessions is int
+        && data.totalSessions >= 0
+        && data.totalSessions <= 100000
+        && data.completedSessions is int
+        && data.completedSessions >= 0
+        && data.completedSessions <= 100000
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 500
+        && data.lastScore is int
+        && data.lastScore >= 0
+        && data.lastScore <= 500
+        && data.totalActiveSeconds is int
+        && data.totalActiveSeconds >= 0
+        && data.totalActiveSeconds <= 10000000
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoginLog(data) {
+      return data.keys().hasAll([
+          'uid', 'studentEmail', 'studentName', 'className',
+          'eventType', 'caseId', 'mode', 'score', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'studentEmail', 'studentName', 'className',
+          'eventType', 'caseId', 'mode', 'score', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 5
+        && data.studentEmail.size() <= 120
+        && data.studentEmail == request.auth.token.email
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 100
+        && data.className is string
+        && data.className.size() <= 20
+        && data.eventType in ['login', 'session_start', 'session_complete']
+        && data.caseId is string
+        && data.caseId.size() <= 32
+        && data.mode in ['', 'practice', 'exam']
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStationSnapshot(s) {
+      return s is map
+        && s.keys().hasAll(['completed', 'score', 'summary', 'recordedValue'])
+        && s.keys().hasOnly(['completed', 'score', 'summary', 'recordedValue'])
+        && s.completed is bool
+        && s.score is int
+        && s.score >= 0
+        && s.score <= 100
+        && s.summary is string
+        && s.summary.size() <= 220
+        && s.recordedValue is string
+        && s.recordedValue.size() <= 64;
+    }
+
+    function isValidLabSession(data) {
+      return data.keys().hasAll([
+          'uid', 'studentEmail', 'studentName', 'className', 'studentNumber',
+          'caseId', 'caseCode', 'caseName', 'mode', 'status',
+          'activeStation', 'completedCount', 'totalScore',
+          'gradeLabel', 'gradeNumeric', 'elapsedSeconds',
+          'station1', 'station2', 'station3', 'station4', 'station5',
+          'startedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'studentEmail', 'studentName', 'className', 'studentNumber',
+          'caseId', 'caseCode', 'caseName', 'mode', 'status',
+          'activeStation', 'completedCount', 'totalScore',
+          'gradeLabel', 'gradeNumeric', 'elapsedSeconds',
+          'station1', 'station2', 'station3', 'station4', 'station5',
+          'startedAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 5
+        && data.studentEmail.size() <= 120
+        && data.studentEmail.matches('^[^@\\s]+@pghtt\\.net$')
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 100
+        && data.className is string
+        && data.className.size() <= 20
+        && data.studentNumber is int
+        && data.studentNumber >= 0
+        && data.studentNumber <= 50
+        && data.caseId in ['athlete', 'hypertension', 'anemia']
+        && data.caseCode in ['П-104', 'П-218', 'П-309']
+        && data.caseName is string
+        && data.caseName.size() >= 1
+        && data.caseName.size() <= 80
+        && data.mode in ['practice', 'exam']
+        && data.status in ['in_progress', 'completed', 'timed_out', 'abandoned']
+        && data.activeStation is int
+        && data.activeStation >= 1
+        && data.activeStation <= 5
+        && data.completedCount is int
+        && data.completedCount >= 0
+        && data.completedCount <= 5
+        && data.totalScore is int
+        && data.totalScore >= 0
+        && data.totalScore <= 500
+        && data.gradeLabel is string
+        && data.gradeLabel.size() <= 40
+        && data.gradeNumeric is string
+        && data.gradeNumeric.size() <= 10
+        && data.elapsedSeconds is int
+        && data.elapsedSeconds >= 0
+        && data.elapsedSeconds <= 36000
+        && isValidStationSnapshot(data.station1)
+        && isValidStationSnapshot(data.station2)
+        && isValidStationSnapshot(data.station3)
+        && isValidStationSnapshot(data.station4)
+        && isValidStationSnapshot(data.station5)
+        && data.startedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^@\\s]+@pghtt\\.net$')
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp;
+    }
+
+    // Student profiles (contains PII email -> strictly owner or teacher)
+    match /students/{studentId} {
+      allow get: if isVerifiedPghtt()
+        && isValidId(studentId)
+        && (isOwner(studentId) || isTeacher());
+
+      allow list: if isVerifiedPghtt()
+        && (isBootstrappedTeacher() || existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedPghtt()
+        && isValidId(studentId)
+        && isValidStudentProfile(incoming())
+        && studentId == request.auth.uid
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedPghtt()
+        && isValidId(studentId)
+        && isValidStudentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isTeacher()
+          || (
+            isOwner(studentId) && (
+              // Action: Record login
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'loginCount', 'lastLoginAt', 'updatedAt'])
+                && incoming().loginCount == existing().loginCount + 1
+                && incoming().lastLoginAt == request.time
+              )
+              ||
+              // Action: Update class & number
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'className', 'studentNumber', 'updatedAt'])
+              )
+              ||
+              // Action: Sync work statistics
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['totalSessions', 'completedSessions', 'bestScore', 'lastScore', 'totalActiveSeconds', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedPghtt()
+        && isValidId(studentId)
+        && isTeacher();
+    }
+
+    // Append-only login & milestone logs
+    match /loginLogs/{logId} {
+      allow get: if isVerifiedPghtt()
+        && isValidId(logId)
+        && (existing().uid == request.auth.uid || isTeacher());
+
+      allow list: if isVerifiedPghtt()
+        && (isBootstrappedTeacher() || existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedPghtt()
+        && isValidId(logId)
+        && isValidLoginLog(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(request.auth.uid));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedPghtt()
+        && isValidId(logId)
+        && isTeacher();
+    }
+
+    // Individual student lab sessions
+    match /labSessions/{sessionId} {
+      allow get: if isVerifiedPghtt()
+        && isValidId(sessionId)
+        && (existing().uid == request.auth.uid || isTeacher());
+
+      allow list: if isVerifiedPghtt()
+        && (isBootstrappedTeacher() || existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedPghtt()
+        && isValidId(sessionId)
+        && isValidLabSession(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().studentEmail == request.auth.token.email
+        && incoming().status == 'in_progress'
+        && incoming().startedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/students/$(request.auth.uid));
+
+      allow update: if isVerifiedPghtt()
+        && isValidId(sessionId)
+        && isValidLabSession(incoming())
+        && incoming().uid == existing().uid
+        && incoming().studentEmail == existing().studentEmail
+        && incoming().caseId == existing().caseId
+        && incoming().caseCode == existing().caseCode
+        && incoming().mode == existing().mode
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && (
+          isTeacher()
+          || (
+            existing().uid == request.auth.uid
+            && existing().status == 'in_progress'
+            && (
+              // Action: Update live station progress while in progress
+              (
+                incoming().status == 'in_progress'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'activeStation', 'completedCount', 'totalScore',
+                  'gradeLabel', 'gradeNumeric', 'elapsedSeconds',
+                  'station1', 'station2', 'station3', 'station4', 'station5',
+                  'updatedAt'
+                ])
+              )
+              ||
+              // Action: Finish session (terminal state lock)
+              (
+                incoming().status in ['completed', 'timed_out', 'abandoned']
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'activeStation', 'completedCount', 'totalScore',
+                  'gradeLabel', 'gradeNumeric', 'elapsedSeconds',
+                  'station1', 'station2', 'station3', 'station4', 'station5',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedPghtt()
+        && isValidId(sessionId)
+        && isTeacher();
+    }
+
+    // Teacher admin registry
+    match /admins/{uid} {
+      allow get: if isVerifiedPghtt()
+        && isValidId(uid)
+        && (uid == request.auth.uid || isBootstrappedTeacher());
+
+      allow list: if isBootstrappedTeacher();
+
+      allow create: if isBootstrappedTeacher()
+        && isValidId(uid)
+        && isValidTeacherAdmin(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedTeacher()
+        && isValidId(uid)
+        && isValidTeacherAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isBootstrappedTeacher()
+        && isValidId(uid);
+    }
+  }
+}
